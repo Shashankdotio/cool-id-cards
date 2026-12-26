@@ -16,6 +16,7 @@ import '@fontsource/dm-sans/600.css'
 import '@fontsource/dm-sans/700.css'
 import { SITE_NAME } from './config/site'
 import './index.css'
+import './showcase.css'
 import App from './App.tsx'
 
 document.title = SITE_NAME

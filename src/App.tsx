@@ -1,13 +1,17 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import QRCode from 'qrcode'
 import { zipSync } from 'fflate'
 import type { Area } from 'react-easy-crop'
-import { CREDIT_HANDLE, CREDIT_URL, REQUEST_URL, SITE_NAME } from './config/site'
+import { SITE_NAME } from './config/site'
 import { CardFace, type CardValues } from './components/CardFace'
 import { CropDialog } from './components/CropDialog'
+import { Gallery } from './components/Gallery'
+import { Landing } from './components/Landing'
+import { RequestDialog } from './components/RequestDialog'
 import { SignaturePad } from './components/SignaturePad'
-import { getTemplate, templates } from './templates'
+import { getTemplate } from './templates'
 import { createBarcode } from './utils/barcode'
+import { changeScreen } from './utils/motion'
 import { cropPhoto, processPhoto } from './utils/photo'
 import type {
   CardTemplate,
@@ -261,33 +265,6 @@ function downloadBlob(blob: Blob, filename: string) {
   window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }
 
-function PixelDecorations() {
-  return (
-    <div className="pixel-decorations" aria-hidden="true">
-      <svg className="landing-decoration landing-decoration--stamp" viewBox="0 0 128 72">
-        <g transform="rotate(-12 64 36)" fill="none" stroke="#1a1adb" strokeWidth="4">
-          <rect x="8" y="12" width="112" height="48" rx="4" />
-          <rect x="14" y="18" width="100" height="36" strokeDasharray="4 3" />
-          <text x="64" y="43" fill="#171717" stroke="none" textAnchor="middle" fontFamily="sans-serif" fontSize="15" fontWeight="900" letterSpacing="1">APPROVED</text>
-        </g>
-      </svg>
-      <svg className="landing-decoration landing-decoration--barcode" viewBox="0 0 120 38">
-        <path stroke="#171717" strokeWidth="3" d="M5 4v30m5-30v30m7-30v30m4-30v30m9-30v30m5-30v30m8-30v30m4-30v30m9-30v30m8-30v30m4-30v30m8-30v30m9-30v30m5-30v30m8-30v30m4-30v30m9-30v30m7-30v30" />
-        <path stroke="#1a1adb" strokeWidth="2" d="M1 36h118" />
-      </svg>
-      <svg className="landing-decoration landing-decoration--paperclip" viewBox="0 0 48 72">
-        <path d="M33 13 17 48a10 10 0 0 1-18-8L17 7a15 15 0 0 1 27 13L26 58a20 20 0 0 1-36-17" transform="translate(4 4)" fill="none" stroke="#1a1adb" strokeWidth="4" strokeLinecap="round" />
-      </svg>
-      <svg className="landing-decoration landing-decoration--scissors" viewBox="0 0 100 58">
-        <path d="m28 18 42 23M28 40l42-24" fill="none" stroke="#171717" strokeWidth="3" strokeLinecap="round" />
-        <circle cx="17" cy="15" r="8" fill="none" stroke="#1a1adb" strokeWidth="3" />
-        <circle cx="17" cy="43" r="8" fill="none" stroke="#1a1adb" strokeWidth="3" />
-        <path d="M70 29h27" fill="none" stroke="#1a1adb" strokeWidth="2" strokeDasharray="4 4" />
-      </svg>
-    </div>
-  )
-}
-
 function Footer() {
   return <footer className="site-footer">{DISCLAIMER}</footer>
 }
@@ -299,147 +276,6 @@ function NotFound() {
       <p>we couldn't find that page.</p>
       <a className="bevel-button not-found-home" href="/">back home</a>
     </main>
-  )
-}
-
-function Landing({ onBrowse }: { onBrowse: () => void }) {
-  return (
-    <main className="landing screen">
-      <PixelDecorations />
-      <div className="landing-content">
-        <h1>{SITE_NAME}</h1>
-        <p className="landing-tagline">create your own (custom id)</p>
-        <p className="creator-credit">
-          come say hi → <a href={CREDIT_URL} target="_blank" rel="noopener noreferrer">{CREDIT_HANDLE}</a>
-        </p>
-        <div className="landing-actions">
-          <button className="bevel-button landing-button" type="button" onClick={onBrowse}>
-            <span className="button-icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" shapeRendering="crispEdges">
-                <path fill="#1a1adb" d="M1 1h6v6H1zm8 0h6v6H9zM1 9h6v6H1zm8 0h6v6H9z" />
-              </svg>
-            </span>
-            browse templates
-          </button>
-          <a
-            className="bevel-button landing-button"
-            href={REQUEST_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <span className="button-icon" aria-hidden="true">
-              <svg viewBox="0 0 16 16" shapeRendering="crispEdges">
-                <path fill="#171717" d="M2 1h9v2H4v2h7v2H4v2h7v2H2zm9 4h3v2h-3zm0 4h3v2h-3zM5 13h9v2H5z" />
-              </svg>
-            </span>
-            request a card
-          </a>
-        </div>
-      </div>
-    </main>
-  )
-}
-
-function Gallery({
-  onBack,
-  onSelect,
-}: {
-  onBack: () => void
-  onSelect: (template: CardTemplate) => void
-}) {
-  const legacyThumbnails: Record<string, { front: string; back?: string }> = {
-    'dunder-mifflin': {
-      front: '/thumbnails/dundermifflin/dundermifflin_thumbnail_front.jpg',
-      back: '/thumbnails/dundermifflin/dundermifflin_thumbnail_back.png',
-    },
-    oscorp: {
-      front: '/thumbnails/oscorp/oscorp_thumbnail_front.jpg',
-      back: '/thumbnails/oscorp/oscorp_thumbnail_back.png',
-    },
-    'loki-tva': {
-      front: '/templates/tva/loki_tva_id_front.webp',
-      back: '/templates/tva/loki_tva_id_back.webp',
-    },
-    'tyler-call-me-if-you-get-lost': {
-      front: '/thumbnails/tylerthecreator/tyler_thumbnail_front.jpg',
-      back: '/thumbnails/tylerthecreator/tyler_thumbnail_back.png',
-    },
-  }
-  const thumbnailCandidates = (template: CardTemplate, side: 'front' | 'back') => {
-    const names = ['webp', 'png', 'jpg'].map(
-      (extension) => `${template.id}-${side}.${extension}`,
-    )
-    const candidates = [
-      ...['/thumbnails', '/previews'].flatMap((directory) =>
-        names.map((name) => `${directory}/${name}`),
-      ),
-    ]
-    const legacy = legacyThumbnails[template.id]?.[side]
-    if (legacy) candidates.push(legacy)
-    if (side === 'front') candidates.push(template.front.backgroundImage)
-    return [...new Set(candidates)]
-  }
-
-  return (
-    <main className="screen gallery-screen">
-      <button className="text-link" type="button" onClick={onBack}>← back</button>
-      <h1 className="screen-title">templates</h1>
-      <div className="template-grid">
-        {templates.map((template) => (
-          <button
-            className="template-tile"
-            key={template.id}
-            type="button"
-            onClick={() => onSelect(template)}
-            aria-label={`open ${template.caption}`}
-          >
-            <span
-              className={`template-preview template-preview--${template.orientation}`}
-              style={{
-                aspectRatio: template.orientation === 'portrait' ? '54 / 85.6' : '85.6 / 54',
-              }}
-            >
-              <GalleryThumbnailImage
-                className="template-thumbnail template-thumbnail--back"
-                sources={thumbnailCandidates(template, 'back')}
-                alt=""
-              />
-              <GalleryThumbnailImage
-                className="template-thumbnail template-thumbnail--front"
-                sources={thumbnailCandidates(template, 'front')}
-                alt=""
-              />
-            </span>
-            <span className="template-caption">{template.caption}</span>
-          </button>
-        ))}
-      </div>
-      <p className="gallery-coming-soon">more id-cards coming soon!</p>
-    </main>
-  )
-}
-
-function GalleryThumbnailImage({
-  sources,
-  className,
-  alt,
-}: {
-  sources: string[]
-  className: string
-  alt: string
-}) {
-  const [sourceIndex, setSourceIndex] = useState(0)
-  const source = sources[sourceIndex]
-  if (!source) return null
-
-  return (
-    <img
-      className={className}
-      src={source}
-      alt={alt}
-      loading="lazy"
-      onError={() => setSourceIndex((index) => index + 1)}
-    />
   )
 }
 
@@ -791,7 +627,13 @@ function Editor({ template, onBack }: { template: CardTemplate; onBack: () => vo
   )
 
   return (
-    <main className="screen editor-screen">
+    <main
+      className="screen editor-screen"
+      style={{
+        '--front-transition': `${template.id}-front`,
+        '--back-transition': `${template.id}-back`,
+      } as CSSProperties}
+    >
       <button className="text-link" type="button" onClick={onBack}>← templates</button>
       <h1 className="screen-title">{template.title}</h1>
       <div className="face-preview-row">
@@ -927,14 +769,27 @@ function Editor({ template, onBack }: { template: CardTemplate; onBack: () => vo
 function App() {
   const [screen, setScreen] = useState<Screen>('landing')
   const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null)
+  const [intro, setIntro] = useState(true)
+  const [requesting, setRequesting] = useState(false)
+  const galleryScroll = useRef(0)
   const selectedTemplate = useMemo(
     () => (selectedTemplateId ? getTemplate(selectedTemplateId) : undefined),
     [selectedTemplateId],
   )
 
+  const goTo = (next: Screen, scrollTop?: number) => {
+    changeScreen(() => {
+      setScreen(next)
+      setIntro(false)
+    }, scrollTop)
+  }
   const openEditor = (template: CardTemplate) => {
-    setSelectedTemplateId(template.id)
-    setScreen('editor')
+    galleryScroll.current = screen === 'gallery' ? window.scrollY : 0
+    changeScreen(() => {
+      setSelectedTemplateId(template.id)
+      setScreen('editor')
+      setIntro(false)
+    })
   }
   const isHomePath = window.location.pathname === '/'
 
@@ -944,13 +799,28 @@ function App() {
         ? <NotFound />
         : (
           <>
-            {screen === 'landing' && <Landing onBrowse={() => setScreen('gallery')} />}
+            {screen === 'landing' && (
+              <Landing
+                intro={intro}
+                onBrowse={() => goTo('gallery')}
+                onSelect={openEditor}
+                onRequest={() => setRequesting(true)}
+              />
+            )}
             {screen === 'gallery' && (
-              <Gallery onBack={() => setScreen('landing')} onSelect={openEditor} />
+              <Gallery
+                onBack={() => goTo('landing')}
+                onSelect={openEditor}
+                onRequest={() => setRequesting(true)}
+              />
             )}
             {screen === 'editor' && selectedTemplate && (
-              <Editor template={selectedTemplate} onBack={() => setScreen('gallery')} />
+              <Editor
+                template={selectedTemplate}
+                onBack={() => goTo('gallery', galleryScroll.current)}
+              />
             )}
+            <RequestDialog open={requesting} onClose={() => setRequesting(false)} />
           </>
         )}
       <Footer />

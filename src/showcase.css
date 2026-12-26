@@ -1,0 +1,911 @@
+/* Homepage, templates page and request dialog. The editor lives in index.css. */
+
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ink-soft: #666;
+}
+
+::selection {
+  color: #fff;
+  background: var(--blue);
+}
+
+h1:focus {
+  outline: none;
+}
+
+/* ---------- card stack: front over back, shared by both pages ---------- */
+
+.card-stack {
+  position: relative;
+  display: block;
+  width: 100%;
+  rotate: var(--rest, 0deg);
+  transition: rotate 380ms var(--ease-out), translate 380ms var(--ease-out), scale 380ms var(--ease-out);
+}
+
+/* Corner radius follows a real card: 3.18mm on 54 x 85.6mm. */
+.card-stack--portrait {
+  aspect-ratio: 54 / 85.6;
+  --corner: 5.9% / 3.72%;
+}
+
+.card-stack--landscape {
+  aspect-ratio: 85.6 / 54;
+  --corner: 3.72% / 5.9%;
+}
+
+/* This artwork is drawn with rounder corners than a real card. */
+.card-stack--tyler-call-me-if-you-get-lost {
+  --corner: 5.4% / 8.5%;
+}
+
+.card-stack-side {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: var(--corner);
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(20 20 40 / 7%), 0 2px 4px rgb(20 20 40 / 8%), 0 12px 26px rgb(20 20 40 / 14%);
+  transition: transform 380ms var(--ease-out), box-shadow 380ms var(--ease-out);
+}
+
+.card-stack-side img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.card-stack-back {
+  transform: translate(5%, 2%) rotate(6deg);
+}
+
+.card-stack-front {
+  transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+}
+
+/* Light catching the laminate. */
+.card-stack-front::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at var(--sheen-x, 50%) var(--sheen-y, 0%), rgb(255 255 255 / 26%), transparent 52%);
+  opacity: 0;
+  transition: opacity 250ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.desk-card, .template-tile):hover .card-stack {
+    rotate: calc(var(--rest, 0deg) * 0.25);
+    translate: 0 -8px;
+  }
+
+  :is(.desk-card, .template-tile):hover .card-stack-front {
+    box-shadow: 0 0 0 1px rgb(20 20 40 / 7%), 0 4px 8px rgb(20 20 40 / 8%), 0 26px 44px rgb(20 20 40 / 20%);
+    transition-duration: 160ms, 380ms;
+  }
+
+  :is(.desk-card, .template-tile):hover .card-stack-front::after {
+    opacity: 1;
+  }
+
+  :is(.desk-card, .template-tile):hover .card-stack-back {
+    transform: translate(13%, 3%) rotate(11deg);
+  }
+}
+
+:is(.desk-card, .template-tile):focus-visible .card-stack {
+  rotate: 0deg;
+  translate: 0 -8px;
+}
+
+:is(.desk-card, .template-tile):active .card-stack {
+  translate: 0 0;
+  scale: 0.975;
+  transition-duration: 110ms;
+}
+
+/* ---------- homepage ---------- */
+
+.landing {
+  position: relative;
+  display: grid;
+  flex: 1;
+  place-items: center;
+  width: 100%;
+  min-height: 640px;
+  padding: 48px 24px 84px;
+  overflow: hidden;
+}
+
+.landing-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.landing-content :is(a, button) {
+  pointer-events: auto;
+}
+
+.landing-title {
+  position: relative;
+}
+
+.landing h1 {
+  font-size: clamp(5rem, 11.5vw, 9.75rem);
+  line-height: 0.98;
+  letter-spacing: 0.005em;
+}
+
+.landing h1 span {
+  display: block;
+}
+
+.landing-stamp {
+  position: absolute;
+  right: -7%;
+  bottom: -1%;
+  width: clamp(82px, 9vw, 118px);
+  overflow: visible;
+  color: var(--blue);
+  rotate: -12deg;
+  translate: 50% 0;
+}
+
+.landing-stamp rect:first-child {
+  fill: #fafafa;
+}
+
+.landing-stamp text {
+  fill: #171717;
+  font: 700 17px 'DM Sans', sans-serif;
+  letter-spacing: 0.06em;
+}
+
+.landing-tagline {
+  max-width: 22ch;
+  margin: 26px 0 0;
+  font-size: clamp(1.15rem, 1.8vw, 1.45rem);
+  line-height: 1.3;
+  text-wrap: balance;
+}
+
+.landing-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+  width: min(290px, 100%);
+  margin-top: 30px;
+}
+
+.landing-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 11px;
+  min-height: 56px;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.landing-button--quiet {
+  min-height: 46px;
+  font-size: 0.95rem;
+}
+
+.button-icon {
+  width: 16px;
+  transition: rotate 380ms var(--ease-out);
+}
+
+/* The bevel presses down into its own shadow. */
+:is(.landing-button, .request-actions .bevel-button) {
+  transition: transform 140ms var(--ease-out), box-shadow 140ms var(--ease-out), filter 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.landing-button, .request-actions .bevel-button):hover:not(:disabled) {
+    transform: translate(-1px, -2px);
+    box-shadow: inset 1px 1px 0 #fff, inset -1px -1px 0 #bebebe, 3px 5px 0 #bdbdbd;
+  }
+
+  :is(.landing-button, .request-actions .bevel-button).primary-button:hover:not(:disabled) {
+    box-shadow: inset 1px 1px 0 #8888ff, inset -1px -1px 0 #1111b5, 3px 5px 0 #bdbdbd;
+  }
+
+  .landing-button:hover .button-icon {
+    rotate: 90deg;
+  }
+}
+
+:is(.landing-button, .request-actions .bevel-button):active:not(:disabled),
+:is(.landing-button, .request-actions .bevel-button).primary-button:active:not(:disabled) {
+  transform: translate(2px, 3px);
+  box-shadow: inset 1px 1px 3px rgb(0 0 0 / 30%), 0 0 0 #bdbdbd;
+  transition-duration: 50ms;
+}
+
+.creator-credit {
+  margin: 24px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.82rem;
+}
+
+.creator-credit a,
+.inline-link {
+  color: inherit;
+  text-decoration: underline;
+  text-decoration-color: rgb(0 0 0 / 22%);
+  text-underline-offset: 3px;
+  transition: color 150ms ease, text-decoration-color 150ms ease;
+}
+
+.creator-credit a:hover,
+.inline-link:hover {
+  color: var(--blue);
+  text-decoration-color: currentColor;
+}
+
+.creator-credit a:focus-visible,
+.inline-link:focus-visible,
+.request-dialog a:focus-visible {
+  border-radius: 2px;
+  outline: 3px solid #7a7aff;
+  outline-offset: 3px;
+}
+
+.desk-card {
+  position: absolute;
+  width: var(--card-width);
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  translate: calc(var(--desk-x, 0) * var(--depth) * 1px) calc(var(--desk-y, 0) * var(--depth) * 1px);
+}
+
+.desk-card:hover,
+.desk-card:focus-visible {
+  z-index: 2;
+}
+
+.desk-card:focus-visible,
+.template-tile:focus-visible {
+  border-radius: 12px;
+  outline: 3px solid #7a7aff;
+  outline-offset: 12px;
+}
+
+.desk-card-float {
+  position: relative;
+  display: block;
+  animation: float 9s ease-in-out infinite;
+}
+
+.desk-card:is(:hover, :focus-visible) .desk-card-float {
+  animation-play-state: paused;
+}
+
+.desk-card--oscorp {
+  --card-width: min(178px, 15vw);
+  --rest: -9deg;
+  --depth: -14;
+  top: 9%;
+  left: max(calc(50% - 560px), 4vw);
+}
+
+.desk-card--loki-tva {
+  --card-width: min(186px, 15.5vw);
+  --rest: 7deg;
+  --depth: 18;
+  top: 7%;
+  right: max(calc(50% - 560px), 5vw);
+}
+
+.desk-card--loki-tva .desk-card-float {
+  animation-delay: -3s;
+}
+
+.desk-card--tyler-call-me-if-you-get-lost {
+  --card-width: min(282px, 24vw);
+  --rest: 6deg;
+  --depth: 20;
+  bottom: 13%;
+  left: max(calc(50% - 610px), 2vw);
+}
+
+.desk-card--tyler-call-me-if-you-get-lost .desk-card-float {
+  animation-delay: -5s;
+}
+
+.desk-card--dunder-mifflin {
+  --card-width: min(272px, 23vw);
+  --rest: -6deg;
+  --depth: -16;
+  right: max(calc(50% - 600px), 3vw);
+  bottom: 14%;
+}
+
+.desk-card--dunder-mifflin .desk-card-float {
+  animation-delay: -7s;
+}
+
+.desk-paperclip {
+  position: absolute;
+  top: -20px;
+  left: 16%;
+  width: 21px;
+  rotate: -5deg;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 3;
+  stroke-linecap: round;
+}
+
+.cut-line {
+  position: absolute;
+  right: 0;
+  bottom: 30px;
+  left: 0;
+  height: 0;
+  border-top: 2px dashed rgb(26 26 219 / 34%);
+  pointer-events: none;
+}
+
+.scissors {
+  position: absolute;
+  top: -25px;
+  left: 0;
+  width: 62px;
+  overflow: visible;
+  fill: none;
+  stroke-width: 3.6;
+  stroke-linecap: round;
+  transform: translateX(var(--cut, 14vw));
+}
+
+.scissors-arm {
+  transform-origin: 47px 29px;
+}
+
+.scissors-arm path {
+  stroke: #171717;
+}
+
+.scissors-arm circle {
+  fill: #fafafa;
+  stroke: var(--blue);
+}
+
+.scissors-arm--down {
+  transform: rotate(calc(var(--snip, 6deg) * -1));
+}
+
+.scissors-arm--up {
+  transform: rotate(var(--snip, 6deg));
+}
+
+/* Entrance: the cards are dealt out, then the title gets stamped. First visit only. */
+.landing--intro .desk-card {
+  animation: deal 760ms var(--ease-out) backwards;
+}
+
+.landing--intro .desk-card:nth-child(2) { animation-delay: 80ms; }
+.landing--intro .desk-card:nth-child(3) { animation-delay: 160ms; }
+.landing--intro .desk-card:nth-child(4) { animation-delay: 240ms; }
+
+.landing--intro .landing-stamp {
+  animation: stamp 200ms cubic-bezier(0.5, 0, 0.9, 0.5) 760ms backwards;
+}
+
+@keyframes deal {
+  from {
+    opacity: 0;
+    rotate: 34deg;
+    translate: 0 70vh;
+  }
+}
+
+@keyframes stamp {
+  from {
+    opacity: 0;
+    scale: 1.9;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translateY(-7px) rotate(0.7deg);
+  }
+}
+
+/* ---------- templates page ---------- */
+
+.gallery-screen {
+  padding-bottom: 56px;
+}
+
+.gallery-screen .screen-title {
+  margin-bottom: 40px;
+}
+
+.template-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 60px 32px;
+}
+
+.template-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.template-stage {
+  display: block;
+  width: min(100%, 360px);
+}
+
+.template-tile--portrait .template-stage {
+  width: min(76%, 248px);
+}
+
+.template-tile:nth-child(1) { --rest: -4deg; }
+.template-tile:nth-child(2) { --rest: 3deg; }
+.template-tile:nth-child(3) { --rest: 2.5deg; }
+.template-tile:nth-child(4) { --rest: -3deg; }
+
+.template-label {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  margin-top: 40px;
+}
+
+.template-name {
+  color: var(--blue);
+  font-family: Anton, Impact, sans-serif;
+  font-size: clamp(1.3rem, 2.3vw, 1.65rem);
+  line-height: 1.15;
+  letter-spacing: 0.01em;
+  text-wrap: balance;
+}
+
+.template-meta {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  color: var(--ink-soft);
+  font-size: 0.88rem;
+}
+
+.template-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #222;
+  font-weight: 600;
+  background: linear-gradient(var(--blue), var(--blue)) no-repeat 0 100% / 0 2px;
+  transition: color 180ms ease, background-size 320ms var(--ease-out);
+}
+
+.template-action svg {
+  width: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: translate 320ms var(--ease-out);
+}
+
+.template-tile:focus-visible .template-action {
+  color: var(--blue);
+  background-size: 100% 2px;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .template-tile:hover .template-action {
+    color: var(--blue);
+    background-size: 100% 2px;
+  }
+
+  .template-tile:hover .template-action svg {
+    translate: 4px 0;
+  }
+}
+
+.gallery-coming-soon {
+  margin: 64px 0 0;
+  color: var(--ink-soft);
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.inline-link {
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* ---------- moving between screens ---------- */
+
+.face-preview:first-child .card-face {
+  view-transition-name: var(--front-transition);
+}
+
+.face-preview:last-child .card-face {
+  view-transition-name: var(--back-transition);
+}
+
+::view-transition-group(*) {
+  animation-duration: 440ms;
+  animation-timing-function: var(--ease-out);
+}
+
+::view-transition-old(*),
+::view-transition-new(*) {
+  animation-duration: 200ms;
+}
+
+/* ---------- request dialog ---------- */
+
+.request-dialog {
+  width: min(420px, calc(100% - 32px));
+  max-width: none;
+  margin: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  color: inherit;
+  background: #fff;
+  box-shadow: 0 0 0 1px rgb(20 20 40 / 8%), 0 24px 60px rgb(20 20 40 / 24%);
+  opacity: 0;
+  transform: translateY(-22px) rotate(-2.5deg);
+  transform-origin: 50% 0;
+  transition: opacity 160ms ease, transform 180ms ease-in, overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+
+.request-dialog[open] {
+  opacity: 1;
+  transform: none;
+  transition-duration: 200ms, 420ms, 420ms, 420ms;
+  transition-timing-function: ease, var(--ease-out);
+}
+
+.request-dialog::backdrop {
+  background: rgb(20 20 40 / 0%);
+  transition: background-color 180ms ease, overlay 180ms allow-discrete, display 180ms allow-discrete;
+}
+
+.request-dialog[open]::backdrop {
+  background: rgb(20 20 40 / 38%);
+}
+
+@starting-style {
+  .request-dialog[open] {
+    opacity: 0;
+    transform: translateY(-22px) rotate(-2.5deg);
+  }
+
+  .request-dialog[open]::backdrop {
+    background: rgb(20 20 40 / 0%);
+  }
+}
+
+.request-card {
+  padding: 18px 26px 26px;
+}
+
+/* The slot a lanyard clips through. */
+.request-slot {
+  display: block;
+  width: 52px;
+  height: 10px;
+  margin: 0 auto 20px;
+  border-radius: 5px;
+  background: #e4e4e8;
+  box-shadow: inset 0 1px 2px rgb(20 20 40 / 26%);
+}
+
+.request-card h2 {
+  margin-bottom: 8px;
+  color: var(--blue);
+  font-family: Anton, Impact, sans-serif;
+  font-size: 2rem;
+  font-weight: 400;
+  line-height: 1.1;
+  text-transform: lowercase;
+}
+
+.request-description {
+  margin-bottom: 20px;
+  color: #444;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+
+.request-field {
+  margin-bottom: 15px;
+}
+
+.request-field label {
+  display: block;
+  margin-bottom: 7px;
+  font-size: 0.86rem;
+  font-weight: 600;
+}
+
+.request-field label span {
+  color: var(--ink-soft);
+  font-weight: 400;
+}
+
+.request-field :is(textarea, input) {
+  display: block;
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #b9b9bf;
+  border-radius: 4px;
+  color: #222;
+  background: #fff;
+  font: inherit;
+  caret-color: var(--blue);
+  transition: border-color 140ms ease, outline-color 140ms ease;
+}
+
+.request-field textarea {
+  min-height: 104px;
+  max-height: 40vh;
+  resize: vertical;
+}
+
+.request-field :is(textarea, input):focus {
+  border-color: var(--blue);
+  outline: 3px solid rgb(26 26 219 / 18%);
+}
+
+.request-field [aria-invalid='true'] {
+  border-color: #a02222;
+}
+
+.request-error {
+  margin: 6px 0 0;
+  color: #a02222;
+  font-size: 0.82rem;
+}
+
+.request-trap {
+  position: absolute;
+  left: -9999px;
+}
+
+.request-notice {
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 4px;
+  color: #33333c;
+  background: #f0f0ff;
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.request-notice--error {
+  color: #8c1d1d;
+  background: #fdf0f0;
+}
+
+.request-notice a {
+  color: inherit;
+}
+
+.request-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  margin-top: 22px;
+}
+
+.request-actions .bevel-button {
+  min-height: 44px;
+  padding: 0 18px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  text-transform: lowercase;
+}
+
+.request-actions .bevel-button:disabled {
+  cursor: not-allowed;
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+
+/* ---------- phones ---------- */
+
+@media (max-width: 699px) {
+  /* Cards become a hand held up from behind the cut line. */
+  .landing {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    min-height: max(620px, calc(100svh - 74px));
+    padding: clamp(36px, 8svh, 76px) 20px 0;
+  }
+
+  .landing h1 {
+    font-size: clamp(5rem, 27vw, 8rem);
+  }
+
+  .landing-stamp {
+    right: -4%;
+    bottom: -9%;
+    translate: 24% 0;
+  }
+
+  .desk {
+    position: relative;
+    width: min(100%, 440px);
+    height: min(58vw, 255px);
+    margin-top: 34px;
+  }
+
+  .desk-card {
+    top: auto;
+    right: auto;
+    bottom: auto;
+  }
+
+  .desk-card--oscorp {
+    --card-width: 33%;
+    top: 8%;
+    left: 18%;
+  }
+
+  .desk-card--loki-tva {
+    --card-width: 33%;
+    top: 5%;
+    left: 50%;
+  }
+
+  .desk-card--tyler-call-me-if-you-get-lost {
+    --card-width: 50%;
+    --rest: -20deg;
+    top: 42%;
+    left: -15%;
+  }
+
+  .desk-card--dunder-mifflin {
+    --card-width: 50%;
+    --rest: 19deg;
+    top: 44%;
+    left: 68%;
+  }
+
+  .cut-line {
+    bottom: 22px;
+    z-index: 3;
+  }
+
+  .cut-line::before {
+    content: '';
+    position: absolute;
+    inset: 0 0 auto;
+    height: 40px;
+    background: #fafafa;
+  }
+
+  /* Portrait cards sit beside their names and alternate sides; landscape cards run full width. */
+  .template-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 52px;
+  }
+
+  .gallery-screen {
+    overflow-x: clip;
+  }
+
+  .gallery-screen .screen-title {
+    margin-bottom: 30px;
+  }
+
+  .template-tile--portrait {
+    flex-direction: row;
+    justify-content: flex-start;
+    gap: 34px;
+    text-align: left;
+  }
+
+  .template-tile--portrait:nth-child(even) {
+    flex-direction: row-reverse;
+    text-align: right;
+  }
+
+  .template-tile--portrait .template-stage {
+    flex: none;
+    width: 50%;
+  }
+
+  .template-tile--portrait .template-label {
+    flex: 1;
+    margin-top: 0;
+  }
+
+  .template-tile--portrait .template-meta {
+    flex-direction: column;
+    gap: 6px;
+    align-items: flex-start;
+  }
+
+  .template-tile--portrait:nth-child(even) .template-meta {
+    align-items: flex-end;
+  }
+
+  .template-tile--landscape .template-stage {
+    width: 88%;
+  }
+
+  .template-tile--landscape .template-label {
+    margin-top: 28px;
+  }
+
+  .template-name {
+    font-size: 1.55rem;
+  }
+}
+
+@media (max-width: 400px) {
+  .request-card {
+    padding: 16px 18px 20px;
+  }
+}
+
+/* ---------- reduced motion: keep fades and colour, drop travel ---------- */
+
+@media (prefers-reduced-motion: reduce) {
+  .desk-card,
+  .desk-card-float,
+  .landing-stamp {
+    animation: none !important;
+  }
+
+  .card-stack,
+  .card-stack-side,
+  .button-icon,
+  .template-action svg {
+    transition: none;
+  }
+
+  :is(.desk-card, .template-tile):is(:hover, :focus-visible, :active) .card-stack {
+    rotate: var(--rest, 0deg);
+    translate: none;
+    scale: none;
+  }
+
+  :is(.desk-card, .template-tile):hover .card-stack-back {
+    transform: translate(5%, 2%) rotate(6deg);
+  }
+
+  .landing-button:hover .button-icon {
+    rotate: none;
+  }
+
+  .request-dialog,
+  .request-dialog[open] {
+    transform: none;
+    transition-property: opacity, overlay, display;
+    transition-duration: 160ms;
+  }
+}
