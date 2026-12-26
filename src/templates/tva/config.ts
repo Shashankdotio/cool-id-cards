@@ -6,9 +6,9 @@ const template: CardTemplate = {
   caption: 'loki: tva id from doomsday',
   orientation: 'portrait',
   sizeMm: { width: 85.6, height: 54 },
-  previewImage: '/templates/tva/loki_tva_id_front.png',
+  previewImage: '/templates/tva/loki_tva_id_front.webp',
   front: {
-    backgroundImage: '/templates/tva/loki_tva_id_front.png',
+    backgroundImage: '/templates/tva/loki_tva_id_front.webp',
     fields: [
       {
         id: 'photo',
@@ -28,7 +28,7 @@ const template: CardTemplate = {
     ],
   },
   back: {
-    backgroundImage: '/templates/tva/loki_tva_id_back.png',
+    backgroundImage: '/templates/tva/loki_tva_id_back.webp',
     fields: [],
   },
   options: [

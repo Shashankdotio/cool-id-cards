@@ -357,8 +357,8 @@ function Gallery({
       back: '/thumbnails/oscorp/oscorp_thumbnail_back.png',
     },
     'loki-tva': {
-      front: '/thumbnails/tva/tva_thumbnail_front.png',
-      back: '/thumbnails/tva/tva_thumbnail_back.png',
+      front: '/templates/tva/loki_tva_id_front.webp',
+      back: '/templates/tva/loki_tva_id_back.webp',
     },
     'tyler-call-me-if-you-get-lost': {
       front: '/thumbnails/tylerthecreator/tyler_thumbnail_front.jpg',
